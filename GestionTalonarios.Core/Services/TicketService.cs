@@ -16,11 +16,13 @@ namespace GestionTalonarios.Core.Services
     {
 
         private readonly ITicketRepository _ticketRepository;
+        private readonly IConfigurationService _configurationService;
         private readonly ILogger<TicketService> _logger;
 
-        public TicketService(ITicketRepository ticketRepository, ILogger<TicketService> logger)
+        public TicketService(ITicketRepository ticketRepository, IConfigurationService configurationService, ILogger<TicketService> logger)
         {
             _ticketRepository = ticketRepository;
+            _configurationService = configurationService;
             _logger = logger;
         }
         public Task<int> AddTicketAsync(TicketDTO ticketDTO)
@@ -141,16 +143,17 @@ namespace GestionTalonarios.Core.Services
         {
             try
             {
-                // Puedes implementar esto de varias formas:
+                // 1. Prioridad: Usar configuración global
+                var configPrice = _configurationService.GetDefaultUnitPrice();
+                
+                // 2. Fallback: Usar el valor más reciente de la base de datos
+                if (configPrice <= 0)
+                {
+                    _logger.LogWarning("Configuration price is invalid, falling back to database");
+                    return await _ticketRepository.GetDefaultUnitPriceAsync();
+                }
 
-                // 1. Consultar una tabla de configuración
-                // return await _configRepository.GetDecimalValueAsync("PrecioUnitarioLocro");
-
-                // 2. Consultar directamente un valor predeterminado
-                return await _ticketRepository.GetDefaultUnitPriceAsync();
-
-                // 3. Como alternativa rápida, puedes codificar el valor
-                // return 350.0m;
+                return configPrice;
             }
             catch (Exception ex)
             {

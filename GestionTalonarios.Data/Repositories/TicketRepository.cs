@@ -278,22 +278,24 @@ namespace GestionTalonarios.Data.Repositories
                 {
                     connection.Open();
 
-                    // Opción 1: Consultar un valor de una tabla de configuración
-                    /*
-                    const string sql = "SELECT value FROM Configuration WHERE key = 'PrecioUnitarioLocro'";
-                    var result = await connection.ExecuteScalarAsync<decimal?>(sql);
-                    return result ?? 350.0m; // Valor predeterminado si no se encuentra
-                    */
-
-                    // Opción 2: Usar el valor más común en tickets existentes
+                    // Usar el valor más reciente de tickets como fallback
                     const string sql = "SELECT TOP 1 unit_cost FROM Tickets ORDER BY sale_date DESC";
                     var result = await connection.ExecuteScalarAsync<decimal?>(sql);
-                    return result ?? 350.0m; // Valor predeterminado si no hay tickets
+                    
+                    if (result.HasValue && result.Value > 0)
+                    {
+                        _logger.LogDebug($"Using most recent ticket price as fallback: {result.Value}");
+                        return result.Value;
+                    }
+                    
+                    // Último recurso: valor hardcodeado
+                    _logger.LogWarning("No tickets found in database, using hardcoded fallback: 350.0");
+                    return 350.0m;
                 }
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error al obtener precio unitario predeterminado");
+                _logger.LogError(ex, "Error al obtener precio unitario predeterminado desde base de datos");
                 return 350.0m; // Valor predeterminado en caso de error
             }
         }
