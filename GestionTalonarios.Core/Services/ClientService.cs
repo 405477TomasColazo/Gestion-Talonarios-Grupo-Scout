@@ -34,7 +34,7 @@ namespace GestionTalonarios.Core.Services
             if (string.IsNullOrWhiteSpace(cliente.Name))
                 throw new ArgumentException("El nombre del cliente es requerido");
 
-            return await _clientRepository.AddAync(cliente);
+            return await _clientRepository.AddAsync(cliente);
         }
 
         public async Task<Client> FindOrCreateClientAsync(string nombre)

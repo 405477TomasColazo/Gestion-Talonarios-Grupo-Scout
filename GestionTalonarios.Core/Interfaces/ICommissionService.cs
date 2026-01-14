@@ -9,6 +9,6 @@ namespace GestionTalonarios.Core.Interfaces
         Task<List<SellerCommissionDto>> GetSellerCommissionsAsync();
         Task<CommissionConfig> GetCommissionConfigAsync();
         Task SaveCommissionConfigAsync(CommissionConfig config);
-        SellerCommissionDto CalculateSellerCommission(int sellerId, string sellerName, string sellerSection, int portionsSold, CommissionConfig config);
+        SellerCommissionDto CalculateSellerCommission(int sellerId, string sellerName, string sellerSection, int portionsSold, CommissionConfig config, int? familyType = null);
     }
 }

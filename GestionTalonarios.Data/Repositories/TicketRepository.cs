@@ -83,7 +83,7 @@ namespace GestionTalonarios.Data.Repositories
                     await connection.OpenAsync(); // Asegúrate de abrir la conexión
 
                     const string sql = @"
-                SELECT t.*, s.name as SellerName, s.section as SellerSection, 
+                SELECT t.*, s.name as SellerName, s.section as SellerSection, s.family_type as SellerFamilyType,
                        c.name as ClientName, c.phone as ClientPhone
                 FROM Tickets t
                 LEFT JOIN Sellers s ON t.seller_id = s.id
@@ -117,7 +117,8 @@ namespace GestionTalonarios.Data.Repositories
                                 {
                                     Id = row.seller_id,
                                     Name = row.SellerName,
-                                    Section = row.SellerSection
+                                    Section = row.SellerSection,
+                                    FamilyType = row.SellerFamilyType
                                 },
                                 Client = new Client
                                 {
@@ -150,7 +151,7 @@ namespace GestionTalonarios.Data.Repositories
                     connection.Open();
 
                     string sql = @"
-                SELECT t.*, s.name as SellerName, s.section as SellerSection, 
+                SELECT t.*, s.name as SellerName, s.section as SellerSection, s.family_type as SellerFamilyType,
                        c.name as ClientName, c.phone as ClientPhone
                 FROM Tickets t
                 LEFT JOIN Sellers s ON t.seller_id = s.id
@@ -199,7 +200,8 @@ namespace GestionTalonarios.Data.Repositories
                             {
                                 Id = row.seller_id,
                                 Name = row.SellerName,
-                                Section = row.SellerSection
+                                Section = row.SellerSection,
+                                FamilyType = row.SellerFamilyType
                             },
                             Client = new Client
                             {
@@ -373,7 +375,7 @@ namespace GestionTalonarios.Data.Repositories
             }
         }
 
-        public override async Task<int> AddAync(Ticket ticket)
+        public override async Task<int> AddAsync(Ticket ticket)
         {
             try
             {
@@ -391,7 +393,7 @@ namespace GestionTalonarios.Data.Repositories
                     @Code, @SellerId, @ClientId, @UnitCost, 
                     @TraditionalQty, @VeganQty, @IsPaid, @IsDelivered, 
                     @Sold, @Observations, @SaleDate);
-                SELECT CAST(SCOPE_IDENTITY() as int);";
+                ";
 
                     var parameters = new
                     {
@@ -408,7 +410,8 @@ namespace GestionTalonarios.Data.Repositories
                         SaleDate = ticket.SaleDate != default ? ticket.SaleDate : DateTime.Now
                     };
 
-                    return await connection.ExecuteScalarAsync<int>(sql, parameters);
+                    await connection.ExecuteAsync(sql, parameters);
+                    return ticket.Code;
                 }
             }
             catch (Exception ex)

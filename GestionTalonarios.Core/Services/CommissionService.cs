@@ -76,7 +76,7 @@ namespace GestionTalonarios.Core.Services
 
                 var sellerGroups = tickets
                     .Where(t => t.Sold)
-                    .GroupBy(t => new { t.SellerId, t.Seller?.Name, t.Seller?.Section })
+                    .GroupBy(t => new { t.SellerId, t.Seller?.Name, t.Seller?.Section, t.Seller?.FamilyType })
                     .ToList();
 
                 var commissions = new List<SellerCommissionDto>();
@@ -86,9 +86,10 @@ namespace GestionTalonarios.Core.Services
                     var sellerId = group.Key.SellerId;
                     var sellerName = group.Key.Name ?? "Desconocido";
                     var sellerSection = group.Key.Section ?? "";
+                    var familyType = group.Key.FamilyType;
                     var totalPortions = group.Sum(t => t.Quantity);
 
-                    var commission = CalculateSellerCommission(sellerId, sellerName, sellerSection, totalPortions, config);
+                    var commission = CalculateSellerCommission(sellerId, sellerName, sellerSection, totalPortions, config, familyType);
                     commission.TotalSales = group.Where(t => t.IsPaid).Sum(t => t.UnitCost * t.Quantity);
                     
                     commissions.Add(commission);
@@ -103,49 +104,82 @@ namespace GestionTalonarios.Core.Services
             }
         }
 
-        public SellerCommissionDto CalculateSellerCommission(int sellerId, string sellerName, string sellerSection, int portionsSold, CommissionConfig config)
+        public SellerCommissionDto CalculateSellerCommission(int sellerId, string sellerName, string sellerSection, int portionsSold, CommissionConfig config, int? familyType = null)
         {
             var commission = new SellerCommissionDto
             {
                 SellerId = sellerId,
                 SellerName = sellerName,
                 SellerSection = sellerSection,
+                FamilyType = familyType,
                 TotalPortionsSold = portionsSold
             };
 
             var profitPerPortion = config.ProfitPerPortion;
 
+            // Determinar límites según family_type
+            int tier1Limit, tier2Limit;
+            decimal tier1GroupPercentage, tier2GroupPercentage, tier3GroupPercentage;
+
+            if (familyType == 1)
+            {
+                // family_type = 1: 100% grupo 1-4, 50% grupo 5-10
+                tier1Limit = 4;
+                tier2Limit = 10;
+                tier1GroupPercentage = 1.0m;
+                tier2GroupPercentage = 0.5m;
+                tier3GroupPercentage = 0.0m;
+            }
+            else if (familyType == 2)
+            {
+                // family_type = 2: 100% grupo 1-3, 50% grupo 4-10
+                tier1Limit = 3;
+                tier2Limit = 10;
+                tier1GroupPercentage = 1.0m;
+                tier2GroupPercentage = 0.5m;
+                tier3GroupPercentage = 0.0m;
+            }
+            else
+            {
+                // family_type = null o cualquier otro valor: lógica original
+                tier1Limit = config.Tier1Limit; // 5
+                tier2Limit = config.Tier2Limit; // 10
+                tier1GroupPercentage = config.Tier1GroupPercentage; // 1.0
+                tier2GroupPercentage = config.Tier2GroupPercentage; // 0.5
+                tier3GroupPercentage = config.Tier3GroupPercentage; // 0.0
+            }
+
             // Calcular porciones por tier
-            if (portionsSold <= config.Tier1Limit)
+            if (portionsSold <= tier1Limit)
             {
                 commission.Tier1Portions = portionsSold;
                 commission.Tier2Portions = 0;
                 commission.Tier3Portions = 0;
             }
-            else if (portionsSold <= config.Tier2Limit)
+            else if (portionsSold <= tier2Limit)
             {
-                commission.Tier1Portions = config.Tier1Limit;
-                commission.Tier2Portions = portionsSold - config.Tier1Limit;
+                commission.Tier1Portions = tier1Limit;
+                commission.Tier2Portions = portionsSold - tier1Limit;
                 commission.Tier3Portions = 0;
             }
             else
             {
-                commission.Tier1Portions = config.Tier1Limit;
-                commission.Tier2Portions = config.Tier2Limit - config.Tier1Limit;
-                commission.Tier3Portions = portionsSold - config.Tier2Limit;
+                commission.Tier1Portions = tier1Limit;
+                commission.Tier2Portions = tier2Limit - tier1Limit;
+                commission.Tier3Portions = portionsSold - tier2Limit;
             }
 
             // Calcular comisiones
-            commission.Tier1Commission = commission.Tier1Portions * profitPerPortion * (1 - config.Tier1GroupPercentage);
-            commission.Tier2Commission = commission.Tier2Portions * profitPerPortion * (1 - config.Tier2GroupPercentage);
-            commission.Tier3Commission = commission.Tier3Portions * profitPerPortion * (1 - config.Tier3GroupPercentage);
+            commission.Tier1Commission = commission.Tier1Portions * profitPerPortion * (1 - tier1GroupPercentage);
+            commission.Tier2Commission = commission.Tier2Portions * profitPerPortion * (1 - tier2GroupPercentage);
+            commission.Tier3Commission = commission.Tier3Portions * profitPerPortion * (1 - tier3GroupPercentage);
 
             commission.TotalCommission = commission.Tier1Commission + commission.Tier2Commission + commission.Tier3Commission;
 
             // Calcular ganancia que va al grupo
-            var tier1GroupProfit = commission.Tier1Portions * profitPerPortion * config.Tier1GroupPercentage;
-            var tier2GroupProfit = commission.Tier2Portions * profitPerPortion * config.Tier2GroupPercentage;
-            var tier3GroupProfit = commission.Tier3Portions * profitPerPortion * config.Tier3GroupPercentage;
+            var tier1GroupProfit = commission.Tier1Portions * profitPerPortion * tier1GroupPercentage;
+            var tier2GroupProfit = commission.Tier2Portions * profitPerPortion * tier2GroupPercentage;
+            var tier3GroupProfit = commission.Tier3Portions * profitPerPortion * tier3GroupPercentage;
             
             commission.GroupProfit = tier1GroupProfit + tier2GroupProfit + tier3GroupProfit;
 

@@ -10,7 +10,7 @@ namespace GestionTalonarios.Core.Interfaces
     {
         Task<IEnumerable<T>> GetAllAsync();
         Task<T> GetByIdAsync(int id);
-        Task<int> AddAync(T entity);
+        Task<int> AddAsync(T entity);
         Task UpdateAsync(T entity);
         Task DeleteAsync(int id);
     }

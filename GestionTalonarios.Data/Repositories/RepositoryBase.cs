@@ -27,7 +27,7 @@ namespace GestionTalonarios.Data.Repositories
             _idColumn = idColumn;
         }
 
-        public virtual async Task<int> AddAync(T entity)
+        public virtual async Task<int> AddAsync(T entity)
         {
             try
             {

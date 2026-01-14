@@ -127,6 +127,7 @@ namespace GestionTalonarios.UI
             services.AddScoped<IImportService, ImportService>();
             services.AddScoped<ICommissionService, CommissionService>();
             services.AddScoped<IConfigurationService, ConfigurationService>();
+            services.AddScoped<IExportService, ExportService>();
             services.AddSingleton<INavigationService, NavigationService>();
             // Agregar otros servicios si es necesario
         }

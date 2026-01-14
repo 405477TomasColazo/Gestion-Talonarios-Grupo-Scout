@@ -5,6 +5,7 @@ namespace GestionTalonarios.Core.DTOs
         public int SellerId { get; set; }
         public string SellerName { get; set; } = string.Empty;
         public string SellerSection { get; set; } = string.Empty;
+        public int? FamilyType { get; set; }
         public int TotalPortionsSold { get; set; }
         public int Tier1Portions { get; set; } // Porciones 1-5
         public int Tier2Portions { get; set; } // Porciones 6-10

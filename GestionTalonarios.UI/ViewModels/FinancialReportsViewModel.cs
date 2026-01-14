@@ -6,6 +6,7 @@ using GestionTalonarios.UI.Helpers;
 using GestionTalonarios.UI.Interfaces;
 using Microsoft.Extensions.Logging;
 using PropertyChanged;
+using Microsoft.Win32;
 
 namespace GestionTalonarios.UI.ViewModels
 {
@@ -13,15 +14,18 @@ namespace GestionTalonarios.UI.ViewModels
     public class FinancialReportsViewModel : ViewModelBase
     {
         private readonly ICommissionService _commissionService;
+        private readonly IExportService _exportService;
         private readonly INavigationService _navigationService;
         private readonly ILogger<FinancialReportsViewModel> _logger;
 
         public FinancialReportsViewModel(
             ICommissionService commissionService,
+            IExportService exportService,
             INavigationService navigationService,
             ILogger<FinancialReportsViewModel> logger)
         {
             _commissionService = commissionService;
+            _exportService = exportService;
             _navigationService = navigationService;
             _logger = logger;
 
@@ -31,7 +35,7 @@ namespace GestionTalonarios.UI.ViewModels
             // Commands
             RefreshCommand = new RelayCommand(async _ => await RefreshDataAsync());
             OpenConfigurationCommand = new RelayCommand(_ => OpenConfiguration());
-            ExportReportCommand = new RelayCommand(_ => ExportReport());
+            ExportReportCommand = new RelayCommand(async _ => await ExportReportAsync());
         }
 
         #region Properties
@@ -107,31 +111,98 @@ namespace GestionTalonarios.UI.ViewModels
             }
         }
 
-        private void ExportReport()
+        private async Task ExportReportAsync()
         {
             try
             {
-                StatusMessage = "Exportando reporte...";
-                
-                // TODO: Implementar exportación a Excel/PDF
-                MessageBox.Show(
-                    "Funcionalidad de exportación en desarrollo.",
-                    "Información",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                if (FinancialSummary == null)
+                {
+                    MessageBox.Show(
+                        "No hay datos para exportar. Por favor, cargue los datos primero.",
+                        "Advertencia",
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Warning);
+                    return;
+                }
 
-                StatusMessage = "Listo";
+                // Configurar el diálogo de guardado
+                var saveFileDialog = new SaveFileDialog
+                {
+                    Title = "Exportar Reporte Financiero",
+                    Filter = "Archivos Excel (*.xlsx)|*.xlsx",
+                    FileName = $"Reporte_Financiero_{DateTime.Now:yyyy-MM-dd_HH-mm}",
+                    DefaultExt = "xlsx"
+                };
+
+                if (saveFileDialog.ShowDialog() == true)
+                {
+                    StatusMessage = "Exportando reporte...";
+                    IsLoading = true;
+
+                    // Exportar a Excel
+                    await _exportService.ExportFinancialReportToExcelAsync(
+                        FinancialSummary, 
+                        saveFileDialog.FileName);
+
+                    StatusMessage = "Reporte exportado exitosamente";
+                    
+                    var result = MessageBox.Show(
+                        $"El reporte se exportó correctamente.\n\nArchivo: {saveFileDialog.FileName}\n\n¿Desea abrir el archivo?",
+                        "Exportación Exitosa",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Information);
+
+                    if (result == MessageBoxResult.Yes)
+                    {
+                        try
+                        {
+                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                            {
+                                FileName = saveFileDialog.FileName,
+                                UseShellExecute = true
+                            });
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "No se pudo abrir el archivo exportado");
+                            MessageBox.Show(
+                                "El archivo se exportó correctamente, pero no se pudo abrir automáticamente.",
+                                "Información",
+                                MessageBoxButton.OK,
+                                MessageBoxImage.Information);
+                        }
+                    }
+                }
+                else
+                {
+                    StatusMessage = "Exportación cancelada";
+                }
             }
-            catch (Exception ex)
+            catch (InvalidOperationException ex)
             {
-                _logger.LogError(ex, "Error al exportar reporte");
+                _logger.LogError(ex, "Error específico al exportar reporte");
                 StatusMessage = "Error al exportar reporte";
                 
                 MessageBox.Show(
-                    "No se pudo exportar el reporte.",
+                    ex.Message,
+                    "Error de Exportación",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error inesperado al exportar reporte");
+                StatusMessage = "Error al exportar reporte";
+                
+                MessageBox.Show(
+                    $"Ocurrió un error inesperado al exportar el reporte:\n{ex.Message}",
                     "Error",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
+            }
+            finally
+            {
+                IsLoading = false;
             }
         }
 

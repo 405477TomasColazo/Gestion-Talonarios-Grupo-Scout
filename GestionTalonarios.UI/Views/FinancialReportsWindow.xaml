@@ -184,10 +184,11 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Vendedor" Binding="{Binding SellerName}" Width="150"/>
                         <DataGridTextColumn Header="Sección" Binding="{Binding SellerSection}" Width="100"/>
+                        <DataGridTextColumn Header="Tipo Familia" Binding="{Binding FamilyType}" Width="80"/>
                         <DataGridTextColumn Header="Porciones" Binding="{Binding TotalPortionsSold}" Width="80"/>
-                        <DataGridTextColumn Header="(1-5)" Binding="{Binding Tier1Portions}" Width="80"/>
-                        <DataGridTextColumn Header="(6-10)" Binding="{Binding Tier2Portions}" Width="80"/>
-                        <DataGridTextColumn Header="(11+)" Binding="{Binding Tier3Portions}" Width="80"/>
+                        <DataGridTextColumn Header="Tier 1" Binding="{Binding Tier1Portions}" Width="80"/>
+                        <DataGridTextColumn Header="Tier 2" Binding="{Binding Tier2Portions}" Width="80"/>
+                        <DataGridTextColumn Header="Tier 3+" Binding="{Binding Tier3Portions}" Width="80"/>
                         <DataGridTextColumn Header="Ventas Totales" Binding="{Binding TotalSales, StringFormat=C}" Width="100"/>
                         <DataGridTextColumn Header="Comisión 50%" Binding="{Binding Tier2Commission, StringFormat=C}" Width="100"/>
                         <DataGridTextColumn Header="Comisión 100%" Binding="{Binding Tier3Commission, StringFormat=C}" Width="100"/>

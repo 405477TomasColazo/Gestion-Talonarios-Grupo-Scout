@@ -178,7 +178,7 @@ namespace GestionTalonarios.Core.Services
             if (ticket.UnitCost <= 0)
                 throw new ArgumentException("El precio unitario debe ser mayor a cero");
 
-            return await _ticketRepository.AddAync(ticket);
+            return await _ticketRepository.AddAsync(ticket);
         }
 
         public async Task<bool> ExistTicketAsync(int code)
